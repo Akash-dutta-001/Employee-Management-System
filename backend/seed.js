@@ -189,6 +189,16 @@ const createUsers = async (insertedEmployees) => {
 
 const seedDatabase = async () => {
   try {
+    // This script DELETES every employee and user and creates accounts with
+    // well-known demo passwords. Never run it against production.
+    if (process.env.NODE_ENV === "production" || process.env.ALLOW_SEED !== "true") {
+      console.error(
+        "Refusing to seed: this wipes all employees and users. " +
+          "Run with ALLOW_SEED=true (and NOT in production) if you really mean it."
+      );
+      process.exit(1);
+    }
+
     await connectDB();
 
     // Clear existing data

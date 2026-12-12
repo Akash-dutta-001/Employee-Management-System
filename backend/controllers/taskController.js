@@ -50,7 +50,6 @@ const getTasks = async (req, res) => {
 
     res.status(500).json({
       message: "Failed to fetch tasks",
-      error: error.message,
     });
   }
 };
@@ -195,7 +194,6 @@ const deleteTask = async (req, res) => {
 
     res.status(500).json({
       message: "Failed to delete task",
-      error: error.message,
     });
   }
 };

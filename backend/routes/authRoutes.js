@@ -30,10 +30,32 @@ const passwordResetLimiter = rateLimit({
   },
 });
 
-router.post("/register", register);
+// Slow down brute-force attempts. Successful logins don't count.
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    message: "Too many login attempts. Please try again in 15 minutes.",
+  },
+});
+
+const registerLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 10,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    message: "Too many registration attempts. Please try again later.",
+  },
+});
+
+router.post("/register", registerLimiter, register);
 router.get("/verify-email/:token", verifyEmail);
 router.get("/verify-new-email/:token", verifyNewAdminEmail);
-router.post("/login", login);
+router.post("/login", loginLimiter, login);
 
 router.post("/forgot-password", passwordResetLimiter, forgotPassword);
 router.post("/reset-password/:token", passwordResetLimiter, resetPassword);

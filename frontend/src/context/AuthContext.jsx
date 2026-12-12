@@ -5,11 +5,9 @@ import {
   useState,
 } from "react";
 
-const AuthContext = createContext(null);
+import { API_URL } from "../api/config";
 
-const API_URL =
-  import.meta.env.VITE_API_URL ||
-  "https://employeehub-backend-y0or.onrender.com/api";
+const AuthContext = createContext(null);
 
 function AuthProvider({ children }) {
   const [user, setUser] = useState(null);

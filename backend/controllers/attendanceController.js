@@ -15,9 +15,9 @@ const getAttendance = async (req, res) => {
 
     res.status(200).json(employee.attendance);
   } catch (error) {
+    console.error('Failed to fetch attendance', error);
     res.status(500).json({
       message: "Failed to fetch attendance",
-      error: error.message,
     });
   }
 };
@@ -80,9 +80,9 @@ const createAttendance = async (req, res) => {
       ],
     });
   } catch (error) {
+    console.error('Failed to create attendance', error);
     res.status(500).json({
       message: "Failed to create attendance",
-      error: error.message,
     });
   }
 };
@@ -188,9 +188,9 @@ const updateAttendance = async (req, res) => {
       attendance,
     });
   } catch (error) {
+    console.error('Failed to update attendance', error);
     res.status(500).json({
       message: "Failed to update attendance",
-      error: error.message,
     });
   }
 };
@@ -226,9 +226,9 @@ const deleteAttendance = async (req, res) => {
       message: "Attendance deleted successfully",
     });
   } catch (error) {
+    console.error('Failed to delete attendance', error);
     res.status(500).json({
       message: "Failed to delete attendance",
-      error: error.message,
     });
   }
 };

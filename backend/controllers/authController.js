@@ -315,7 +315,6 @@ const register = async (req, res) => {
 
     return res.status(500).json({
       message: "Registration failed",
-      error: error.message,
     });
   }
 };
@@ -363,6 +362,21 @@ const login = async (req, res) => {
       });
     }
 
+    const isPasswordValid = await bcrypt.compare(
+      password,
+      user.password
+    );
+
+    logLoginStep("Password comparison");
+
+    if (!isPasswordValid) {
+      return res.status(401).json({
+        message: "Invalid email or password",
+      });
+    }
+
+    // Checked only AFTER the password is correct, so this message can't
+    // be used to discover which emails have (unverified) accounts.
     if (user.emailVerified === false) {
       if (
         user.role === "Admin" &&
@@ -375,19 +389,6 @@ const login = async (req, res) => {
           message: "Please verify your email before logging in.",
         });
       }
-    }
-
-    const isPasswordValid = await bcrypt.compare(
-      password,
-      user.password
-    );
-
-    logLoginStep("Password comparison");
-
-    if (!isPasswordValid) {
-      return res.status(401).json({
-        message: "Invalid email or password",
-      });
     }
 
     const normalizedRole = normalizeRole(user.role);
@@ -530,7 +531,6 @@ const login = async (req, res) => {
 
     return res.status(500).json({
       message: "Login failed",
-      error: error.message,
     });
   } finally {
     console.log(
@@ -697,7 +697,6 @@ const approveHr = async (req, res) => {
 
     return res.status(500).json({
       message: "Failed to approve HR account",
-      error: error.message,
     });
   }
 };

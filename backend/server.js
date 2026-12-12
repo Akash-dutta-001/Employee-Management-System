@@ -3,7 +3,6 @@ require("dotenv").config();
 
 const express = require("express");
 const cors = require("cors");
-const path = require("path");
 const { randomUUID } = require("crypto");
 const { performance } = require("perf_hooks");
 
@@ -12,13 +11,18 @@ const connectDB = require("./config/db");
 const employeeRoutes = require("./routes/employeeRoutes");
 const leaveRoutes = require("./routes/leaveRoutes");
 const taskRoutes = require("./routes/taskRoutes");
-const attendanceRoutes = require("./routes/attendanceRoutes");
 const payrollRoutes = require("./routes/payrollRoutes");
 const authRoutes = require("./routes/authRoutes");
 
 const app = express();
 
 app.set("trust proxy", 1);
+app.disable("x-powered-by");
+
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  next();
+});
 
 /* =========================================================
    REQUEST TIMING
@@ -32,8 +36,14 @@ app.use((req, res, next) => {
   res.on("finish", () => {
     const duration = (performance.now() - startTime).toFixed(2);
 
+    // Never log one-time tokens that appear in the URL path.
+    const safeUrl = req.originalUrl.replace(
+      /\/(verify-email|verify-new-email|reset-password)\/[^/?#]+/,
+      "/$1/[redacted]"
+    );
+
     console.log(
-      `[REQUEST TIMING][${req.requestId}] ${req.method} ${req.originalUrl} | Status: ${res.statusCode} | Total: ${duration} ms`
+      `[REQUEST TIMING][${req.requestId}] ${req.method} ${safeUrl} | Status: ${res.statusCode} | Total: ${duration} ms`
     );
   });
 
@@ -49,6 +59,10 @@ const allowedOrigins = [
   "http://127.0.0.1:5173",
   "https://employee-management-system-eight-wine.vercel.app",
 ];
+
+if (process.env.FRONTEND_URL) {
+  allowedOrigins.push(process.env.FRONTEND_URL.trim().replace(/\/+$/, ""));
+}
 
 app.use(
   cors({
@@ -73,12 +87,10 @@ app.use(express.json());
 
 /* =========================================================
    UPLOADED FILES
+   NOT served statically. Files are streamed only through
+   GET /api/employees/:employeeId/documents/:documentId/file
+   which requires login and the same ownership/role checks.
 ========================================================= */
-
-app.use(
-  "/uploads",
-  express.static(path.join(__dirname, "uploads"))
-);
 
 /* =========================================================
    API ROUTES
@@ -89,7 +101,6 @@ app.use("/api/auth", authRoutes);
 app.use("/api/employees", employeeRoutes);
 app.use("/api/employees", leaveRoutes);
 app.use("/api/employees", taskRoutes);
-app.use("/api/employees", attendanceRoutes);
 app.use("/api/payroll", payrollRoutes);
 
 /* =========================================================

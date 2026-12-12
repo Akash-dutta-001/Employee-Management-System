@@ -1,8 +1,9 @@
 
 import axios from "axios";
+import { API_URL } from "./config";
 
 const API = axios.create({
-  baseURL: "https://employeehub-backend-y0or.onrender.com/api",
+  baseURL: API_URL,
 });
 
 // =====================================

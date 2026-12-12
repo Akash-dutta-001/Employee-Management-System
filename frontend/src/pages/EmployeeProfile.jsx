@@ -46,6 +46,7 @@ import {
   createDocument,
   updateDocument,
   deleteDocument,
+  openDocumentFile,
 } from "../api/employeeApi";
 function EmployeeProfile() {
   const { id } = useParams();
@@ -640,12 +641,6 @@ const handleDeleteDocument = async (documentId) => {
   } finally {
     setDocumentLoading(false);
   }
-};
-
-const getDocumentUrl = (fileUrl) => {
-  if (!fileUrl) return "";
-
-return `https://employeehub-backend-y0or.onrender.com${fileUrl}`;
 };
 
 /* =========================================================
@@ -1808,25 +1803,14 @@ DOCUMENTS
                           <td className="px-6 py-4">
                             <div className="flex justify-end gap-2">
                               {document.fileUrl && (
-                                <a
-                                  href={getDocumentUrl(document.fileUrl)}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="rounded-lg p-2 text-slate-500 hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-blue-900/20 dark:hover:text-blue-400"
-                                  title="View document"
-                                >
+                                <button type="button" onClick={() => openDocumentFile(id, document._id)} className="rounded-lg p-2 text-slate-500 hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-blue-900/20 dark:hover:text-blue-400" title="View document">
                                   <Eye size={17} />
-                                </a>
+                                </button>
                               )}
                               {document.fileUrl && (
-                                <a
-                                  href={getDocumentUrl(document.fileUrl)}
-                                  download={document.fileName}
-                                  className="rounded-lg p-2 text-slate-500 hover:bg-green-50 hover:text-green-600 dark:hover:bg-green-900/20 dark:hover:text-green-400"
-                                  title="Download document"
-                                >
+                                <button type="button" onClick={() => openDocumentFile(id, document._id, { download: true, fileName: document.fileName })} className="rounded-lg p-2 text-slate-500 hover:bg-green-50 hover:text-green-600 dark:hover:bg-green-900/20 dark:hover:text-green-400" title="Download document">
                                   <Download size={17} />
-                                </a>
+                                </button>
                               )}
                               {canManageDocuments && (
                                 <>

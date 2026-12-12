@@ -92,9 +92,9 @@ const getPayrollRecords = async (req, res) => {
 
     res.status(200).json(payrollRecords);
   } catch (error) {
+    console.error('Failed to fetch payroll records', error);
     res.status(500).json({
       message: "Failed to fetch payroll records",
-      error: error.message,
     });
   }
 };
@@ -124,9 +124,9 @@ const getPayrollRecord = async (req, res) => {
 
     res.status(200).json(payroll);
   } catch (error) {
+    console.error('Failed to fetch payroll record', error);
     res.status(500).json({
       message: "Failed to fetch payroll record",
-      error: error.message,
     });
   }
 };
@@ -157,9 +157,9 @@ const getEmployeePayroll = async (req, res) => {
 
     res.status(200).json(payrollRecords);
   } catch (error) {
+    console.error('Failed to fetch employee payroll', error);
     res.status(500).json({
       message: "Failed to fetch employee payroll",
-      error: error.message,
     });
   }
 };
@@ -534,9 +534,9 @@ const deletePayroll = async (req, res) => {
       message: "Payroll record deleted successfully",
     });
   } catch (error) {
+    console.error('Failed to delete payroll record', error);
     res.status(500).json({
       message: "Failed to delete payroll record",
-      error: error.message,
     });
   }
 };
@@ -602,9 +602,9 @@ const markPayrollAsPaid = async (req, res) => {
 
     res.status(200).json(updatedPayroll);
   } catch (error) {
+    console.error('Failed to mark payroll as paid', error);
     res.status(500).json({
       message: "Failed to mark payroll as paid",
-      error: error.message,
     });
   }
 };

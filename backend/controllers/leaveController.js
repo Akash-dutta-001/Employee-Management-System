@@ -70,7 +70,6 @@ const getLeaves = async (req, res) => {
 
     return res.status(500).json({
       message: "Failed to get leaves",
-      error: error.message,
     });
   }
 };
@@ -268,7 +267,6 @@ const createLeave = async (req, res) => {
 
     return res.status(500).json({
       message: "Failed to create leave",
-      error: error.message,
     });
   }
 };
@@ -542,7 +540,6 @@ const updateLeave = async (req, res) => {
 
     return res.status(500).json({
       message: "Failed to update leave",
-      error: error.message,
     });
   }
 };
@@ -598,7 +595,6 @@ const deleteLeave = async (req, res) => {
     return res.status(500).json({
       message:
         "Failed to delete leave",
-      error: error.message,
     });
   }
 };

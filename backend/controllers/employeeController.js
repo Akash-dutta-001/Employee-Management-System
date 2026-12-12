@@ -3,6 +3,41 @@ const fs = require("fs");
 const path = require("path");
 
 // =========================================================
+// PROFILE FIELD WHITELIST (prevents mass assignment)
+// =========================================================
+
+const PROFILE_FIELDS = [
+  "name",
+  "role",
+  "department",
+  "email",
+  "phone",
+  "location",
+  "joiningDate",
+  "avatar",
+  "status",
+];
+
+const pickProfileFields = (body = {}) => {
+  const data = {};
+
+  for (const field of PROFILE_FIELDS) {
+    if (body[field] !== undefined) {
+      data[field] = body[field];
+    }
+  }
+
+  return data;
+};
+
+// Folder where uploaded documents live (independent of the
+// directory the server was started from).
+const UPLOADS_ROOT = path.join(__dirname, "..", "uploads", "documents");
+
+const resolveUploadPath = (fileUrl) =>
+  fileUrl ? path.join(UPLOADS_ROOT, path.basename(fileUrl)) : null;
+
+// =========================================================
 // RBAC / OWNERSHIP HELPERS
 // =========================================================
 
@@ -132,7 +167,6 @@ const getEmployees = async (req, res) => {
 
     return res.status(500).json({
       message: "Failed to fetch employees",
-      error: error.message,
     });
   }
 };
@@ -184,12 +218,10 @@ const getEmployee = async (req, res) => {
     res.status(200).json(employee);
 
   } catch (error) {
-
+    console.error('Failed to fetch employee', error);
     res.status(500).json({
 
       message: "Failed to fetch employee",
-
-      error: error.message,
 
     });
 
@@ -205,7 +237,11 @@ const createEmployee = async (req, res) => {
 
   try {
 
-    const employee = await Employee.create(req.body);
+    // Only accept plain profile fields. Nested data (leaves, documents,
+    // attendance, ...) has its own endpoints and permission checks.
+    const employee = await Employee.create(
+      pickProfileFields(req.body)
+    );
 
     res.status(201).json(employee);
 
@@ -242,7 +278,7 @@ const updateEmployee = async (req, res) => {
 
     // Do NOT allow normal profile update to change account status.
     // Status must be changed through /:id/status.
-    const updateData = { ...req.body };
+    const updateData = pickProfileFields(req.body);
     delete updateData.status;
 
     // Prevent changing the employee email to an email
@@ -371,7 +407,6 @@ const deleteEmployee = async (req, res) => {
 
     return res.status(500).json({
       message: "Failed to delete employee",
-      error: error.message,
     });
   }
 };
@@ -424,12 +459,10 @@ const getPerformanceReviews = async (req, res) => {
     res.status(200).json(employee.performanceReviews || []);
 
   } catch (error) {
-
+    console.error('Failed to fetch performance reviews', error);
     res.status(500).json({
 
       message: "Failed to fetch performance reviews",
-
-      error: error.message,
 
     });
 
@@ -758,12 +791,10 @@ const deletePerformanceReview = async (req, res) => {
     });
 
   } catch (error) {
-
+    console.error('Failed to delete performance review', error);
     res.status(500).json({
 
       message: "Failed to delete performance review",
-
-      error: error.message,
 
     });
 
@@ -830,12 +861,10 @@ const getAttendance = async (req, res) => {
     res.status(200).json(employee.attendance || []);
 
   } catch (error) {
-
+    console.error('Failed to fetch attendance records', error);
     res.status(500).json({
 
       message: "Failed to fetch attendance records",
-
-      error: error.message,
 
     });
 
@@ -1124,12 +1153,10 @@ const deleteAttendance = async (req, res) => {
     });
 
   } catch (error) {
-
+    console.error('Failed to delete attendance record', error);
     res.status(500).json({
 
       message: "Failed to delete attendance record",
-
-      error: error.message,
 
     });
 
@@ -1192,12 +1219,10 @@ const getLeaves = async (req, res) => {
     res.status(200).json(employee.leaves || []);
 
   } catch (error) {
-
+    console.error('Failed to fetch leaves', error);
     res.status(500).json({
 
       message: "Failed to fetch leaves",
-
-      error: error.message,
 
     });
 
@@ -1498,12 +1523,10 @@ const deleteLeave = async (req, res) => {
     });
 
   } catch (error) {
-
+    console.error('Failed to delete leave', error);
     res.status(500).json({
 
       message: "Failed to delete leave",
-
-      error: error.message,
 
     });
 
@@ -1544,12 +1567,10 @@ const getDocuments = async (req, res) => {
     res.status(200).json(employee.documents || []);
 
   } catch (error) {
-
+    console.error('Failed to fetch documents', error);
     res.status(500).json({
 
       message: "Failed to fetch documents",
-
-      error: error.message,
 
     });
 
@@ -1749,10 +1770,7 @@ const updateDocument = async (req, res) => {
 
       // Delete old file
       if (document.fileUrl) {
-        const oldFilePath = path.join(
-          process.cwd(),
-          document.fileUrl.replace(/^\/+/, "")
-        );
+        const oldFilePath = resolveUploadPath(document.fileUrl);
 
         if (fs.existsSync(oldFilePath)) {
           fs.unlink(oldFilePath, () => { });
@@ -1836,10 +1854,7 @@ const deleteDocument = async (req, res) => {
 
     // Delete the physical uploaded file as well
     if (fileUrl) {
-      const filePath = path.join(
-        process.cwd(),
-        fileUrl.replace(/^\/+/, "")
-      );
+      const filePath = resolveUploadPath(fileUrl);
 
       if (fs.existsSync(filePath)) {
         fs.unlink(filePath, (unlinkError) => {
@@ -1876,8 +1891,6 @@ const deleteDocument = async (req, res) => {
     res.status(500).json({
 
       message: "Failed to delete document",
-
-      error: error.message,
 
     });
 
@@ -2039,7 +2052,6 @@ const updateEmployeeStatus = async (req, res) => {
 
     return res.status(500).json({
       message: "Failed to update employee account status",
-      error: error.message,
     });
   }
 };
@@ -2047,6 +2059,73 @@ const updateEmployeeStatus = async (req, res) => {
 // =========================================================
 // EXPORTS
 // =========================================================
+
+// =========================================================
+// VIEW / DOWNLOAD A DOCUMENT FILE (authenticated)
+// =========================================================
+
+const CONTENT_TYPES = {
+  ".pdf": "application/pdf",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".png": "image/png",
+  ".doc": "application/msword",
+  ".docx":
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+};
+
+const downloadDocument = async (req, res) => {
+  try {
+    const employee = await Employee.findById(req.params.employeeId);
+
+    if (!employee) {
+      return res.status(404).json({ message: "Employee not found" });
+    }
+
+    const document = employee.documents.id(req.params.documentId);
+
+    if (!document || !document.fileUrl) {
+      return res.status(404).json({ message: "Document file not found" });
+    }
+
+    const filePath = resolveUploadPath(document.fileUrl);
+
+    if (!filePath || !fs.existsSync(filePath)) {
+      return res.status(404).json({ message: "Document file not found" });
+    }
+
+    const extension = path.extname(filePath).toLowerCase();
+    const contentType = CONTENT_TYPES[extension];
+
+    // Never serve unknown/legacy types (e.g. .html) from our origin.
+    if (!contentType) {
+      return res.status(415).json({ message: "Unsupported file type" });
+    }
+
+    const disposition = req.query.download === "1" ? "attachment" : "inline";
+
+    const safeName = encodeURIComponent(
+      document.fileName || path.basename(filePath)
+    );
+
+    res.setHeader("Content-Type", contentType);
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Content-Security-Policy", "sandbox");
+    res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader(
+      "Content-Disposition",
+      `${disposition}; filename*=UTF-8''${safeName}`
+    );
+
+    return res.sendFile(filePath);
+  } catch (error) {
+    console.error("Download document error:", error);
+
+    return res.status(500).json({
+      message: "Failed to open document",
+    });
+  }
+};
 
 module.exports = {
   // Employee
@@ -2080,4 +2159,5 @@ module.exports = {
   createDocument,
   updateDocument,
   deleteDocument,
+  downloadDocument,
 };

@@ -1,8 +1,8 @@
 import axios from "axios";
+import { API_URL } from "./config";
 
 const API = axios.create({
-  baseURL: import.meta.env.VITE_API_URL ||
-    "https://employeehub-backend-y0or.onrender.com/api",
+  baseURL: API_URL,
 });
 
 // =====================================
@@ -395,3 +395,44 @@ export const deleteDocument = async (
 // =====================================
 
 export default API;
+
+// Open or download an uploaded document. Files are no longer public:
+// they are fetched with the login token and shown from a temporary blob URL.
+export const openDocumentFile = async (
+  employeeId,
+  documentId,
+  { download = false, fileName = "document" } = {}
+) => {
+  // Open the tab first (inside the click) so popup blockers allow it.
+  const viewer = download ? null : window.open("", "_blank");
+
+  try {
+    const response = await API.get(
+      `/employees/${employeeId}/documents/${documentId}/file`,
+      { responseType: "blob" }
+    );
+
+    const blobUrl = URL.createObjectURL(response.data);
+
+    if (download) {
+      const link = document.createElement("a");
+      link.href = blobUrl;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } else if (viewer) {
+      viewer.location.href = blobUrl;
+    }
+
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+  } catch (error) {
+    if (viewer) viewer.close();
+
+    alert(
+      error.response?.status === 403
+        ? "You do not have permission to open this document."
+        : "Could not open this document."
+    );
+  }
+};

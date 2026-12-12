@@ -40,9 +40,9 @@ import {
 
   deleteDocument,
 
-} from "../api/employeeApi";
+  openDocumentFile,
 
-const API_BASE = "https://employeehub-backend-y0or.onrender.com";
+} from "../api/employeeApi";
 
 const documentTypes = [
 
@@ -65,20 +65,6 @@ const documentTypes = [
   "Other",
 
 ];
-
-function getDocumentUrl(fileUrl) {
-
-  if (!fileUrl) return "";
-
-  if (fileUrl.startsWith("http://") || fileUrl.startsWith("https://")) {
-
-    return fileUrl;
-
-  }
-
-  return `${API_BASE}${fileUrl.startsWith("/") ? "" : "/"}${fileUrl}`;
-
-}
 
 function FormInput({ label, name, value, onChange, type = "text", placeholder, required = false }) {
 
@@ -658,39 +644,17 @@ function Documents() {
 
                             <>
 
-                              <a
-
-                                href={getDocumentUrl(document.fileUrl)}
-
-                                target="_blank"
-
-                                rel="noopener noreferrer"
-
-                                className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-blue-400"
-
-                                title="View document"
-
-                              >
+                              <button type="button" onClick={() => openDocumentFile(employeeId, document._id)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-blue-400" title="View document">
 
                                 <Eye size={17} />
 
-                              </a>
+                              </button>
 
-                              <a
-
-                                href={getDocumentUrl(document.fileUrl)}
-
-                                download={document.fileName}
-
-                                className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-green-400"
-
-                                title="Download document"
-
-                              >
+                              <button type="button" onClick={() => openDocumentFile(employeeId, document._id, { download: true, fileName: document.fileName })} className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-green-400" title="Download document">
 
                                 <Download size={17} />
 
-                              </a>
+                              </button>
 
                             </>
 
