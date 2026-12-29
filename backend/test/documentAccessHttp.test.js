@@ -214,3 +214,83 @@ test("employee can update and delete document metadata on their own profile", as
   assert.match((await deleteResponse.json()).message, /deleted successfully/i);
   assert.equal(employee.documents.length, 0);
 });
+
+
+async function waitForFileRemoval(filePath) {
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    if (!fs.existsSync(filePath)) return true;
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+  return !fs.existsSync(filePath);
+}
+
+test("deleting a document also removes its stored file", async (t) => {
+  fs.mkdirSync(uploadDirectory, { recursive: true });
+  const filename = "document-delete-" + randomUUID() + ".pdf";
+  const storedPath = path.join(uploadDirectory, filename);
+  fs.writeFileSync(storedPath, "%PDF-1.7\nfile cleanup test");
+
+  t.after(() => {
+    if (fs.existsSync(storedPath)) fs.unlinkSync(storedPath);
+  });
+
+  const document = makeDocument({
+    fileName: "delete-me.pdf",
+    fileUrl: "/uploads/documents/" + filename,
+  });
+  const { baseUrl, token, employee } = await startApp(t, { documents: [document] });
+  const response = await fetch(
+    baseUrl + "/api/employees/" + EMPLOYEE_ID + "/documents/" + document._id,
+    { method: "DELETE", headers: auth(token) }
+  );
+
+  assert.equal(response.status, 200);
+  assert.equal(employee.documents.length, 0);
+  assert.equal(await waitForFileRemoval(storedPath), true);
+});
+
+test("replacing a document file removes the old file and stores the new file", async (t) => {
+  fs.mkdirSync(uploadDirectory, { recursive: true });
+  const oldFilename = "document-replace-old-" + randomUUID() + ".pdf";
+  const oldPath = path.join(uploadDirectory, oldFilename);
+  fs.writeFileSync(oldPath, "%PDF-1.7\nold document");
+
+  let newPath;
+  t.after(() => {
+    for (const filePath of [oldPath, newPath]) {
+      if (filePath && fs.existsSync(filePath)) fs.unlinkSync(filePath);
+    }
+  });
+
+  const document = makeDocument({
+    fileName: "old-employment-record.pdf",
+    fileUrl: "/uploads/documents/" + oldFilename,
+  });
+  const { baseUrl, token } = await startApp(t, { documents: [document] });
+  const form = new FormData();
+  form.append("documentName", "Updated employment document");
+  form.append(
+    "documentFile",
+    new Blob([Buffer.from("%PDF-1.7\nreplacement document")], {
+      type: "application/pdf",
+    }),
+    "replacement.pdf"
+  );
+
+  const response = await fetch(
+    baseUrl + "/api/employees/" + EMPLOYEE_ID + "/documents/" + document._id,
+    {
+      method: "PUT",
+      headers: auth(token),
+      body: form,
+    }
+  );
+  assert.equal(response.status, 200);
+  const updated = await response.json();
+  assert.equal(updated.fileName, "replacement.pdf");
+  assert.match(updated.fileUrl, /^\/uploads\/documents\//);
+
+  newPath = path.join(uploadDirectory, path.basename(updated.fileUrl));
+  assert.equal(fs.existsSync(newPath), true);
+  assert.equal(await waitForFileRemoval(oldPath), true);
+});
