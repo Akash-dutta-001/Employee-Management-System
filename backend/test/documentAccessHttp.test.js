@@ -49,8 +49,13 @@ async function startApp(t, { documents = [] } = {}) {
     save: async () => {},
   };
 
-  for (const document of documents) document.employee = employee;
   documents.id = (id) => documents.find((document) => String(document._id) === String(id)) || null;
+  for (const document of documents) {
+    document.deleteOne = async () => {
+      const index = documents.indexOf(document);
+      if (index !== -1) documents.splice(index, 1);
+    };
+  }
 
   User.findById = async (id) => (
     String(id) === USER_ID
@@ -189,7 +194,7 @@ test("employee can update and delete document metadata on their own profile", as
   const url = baseUrl + "/api/employees/" + EMPLOYEE_ID + "/documents/" + document._id;
   const form = new FormData();
   form.append("documentName", "Updated employment document");
-  form.append("documentType", "Employment");
+  form.append("documentType", "Offer Letter");
 
   const updateResponse = await fetch(url, {
     method: "PUT",
@@ -199,7 +204,7 @@ test("employee can update and delete document metadata on their own profile", as
   assert.equal(updateResponse.status, 200);
   const updated = await updateResponse.json();
   assert.equal(updated.documentName, "Updated employment document");
-  assert.equal(updated.documentType, "Employment");
+  assert.equal(updated.documentType, "Offer Letter");
 
   const deleteResponse = await fetch(url, {
     method: "DELETE",
