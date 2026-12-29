@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -140,50 +140,10 @@ ATTENDANCE MODAL
   LOAD EMPLOYEE
   ========================================================= */
 
-  // Load employee profile
-  useEffect(() => {
-    loadEmployee();
-  }, [id]);
-
-  const loadEmployee = async () => {
-    try {
-      setLoading(true);
-      setError("");
-
-      const employeeData = await getEmployee(id);
-      setEmployee(employeeData);
-
-      // Load the other sections in the background.
-      // Do not wait for them before showing the profile.
-      Promise.all([
-        loadTasks(),
-        loadAttendance(),
-        loadLeaves(),
-        loadPerformanceReviews(),
-        loadDocuments(),
-      ]).catch((err) => {
-        console.error("Failed to load profile sections:", err);
-      });
-    } catch (err) {
-      console.error(err);
-      setError(
-        err.response?.data?.message ||
-        "Failed to load employee"
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleRefreshAll = async () => {
-    await loadEmployee();
-  };
-
-
   /* =========================================================
   LEAVE FUNCTIONS
   ========================================================= */
-  const loadLeaves = async () => {
+  const loadLeaves = useCallback(async () => {
     try {
       setLeaveLoading(true);
       const data = await getLeaves(id);
@@ -193,7 +153,7 @@ ATTENDANCE MODAL
     } finally {
       setLeaveLoading(false);
     }
-  };
+  }, [id]);
   const handleLeaveInput = (e) => {
     const { name, value } = e.target;
     setLeaveForm((previous) => ({
@@ -306,7 +266,7 @@ ATTENDANCE MODAL
   /* =========================================================
   PERFORMANCE FUNCTIONS
   ========================================================= */
-  const loadPerformanceReviews = async () => {
+  const loadPerformanceReviews = useCallback(async () => {
     try {
       setPerformanceLoading(true);
       const data = await getPerformanceReviews(id);
@@ -316,7 +276,7 @@ ATTENDANCE MODAL
     } finally {
       setPerformanceLoading(false);
     }
-  };
+  }, [id]);
   const openAddPerformanceModal = () => {
     setEditingPerformance(null);
     setPerformanceForm({
@@ -431,7 +391,7 @@ ATTENDANCE MODAL
    DOCUMENT FUNCTIONS
 ========================================================= */
 
-const loadDocuments = async () => {
+const loadDocuments = useCallback(async () => {
   try {
     setDocumentLoading(true);
 
@@ -443,7 +403,7 @@ const loadDocuments = async () => {
   } finally {
     setDocumentLoading(false);
   }
-};
+  }, [id]);
 
 const handleDocumentInput = (e) => {
   const { name, value, files } = e.target;
@@ -645,14 +605,14 @@ const handleDeleteDocument = async (documentId) => {
 
 /* =========================================================
 TASK FUNCTIONS
-========================================================= */ const loadTasks = async () => {
+========================================================= */ const loadTasks = useCallback(async () => {
     try {
       const data = await getTasks(id);
       setTasks(data || []);
     } catch (err) {
       console.error("Failed to load tasks", err);
     }
-  };
+  }, [id]);
   const handleTaskInput = (e) => {
     const { name, value } = e.target;
     setTaskForm((previous) => ({
@@ -759,7 +719,7 @@ TASK FUNCTIONS
   /* =========================================================
   ATTENDANCE FUNCTIONS
   ========================================================= */
-  const loadAttendance = async () => {
+  const loadAttendance = useCallback(async () => {
     try {
       setAttendanceLoading(true);
       const data = await getAttendance(id);
@@ -772,6 +732,45 @@ TASK FUNCTIONS
     } finally {
       setAttendanceLoading(false);
     }
+  }, [id]);
+
+  // Keep the profile loader stable and declare it after its section loaders.
+  const loadEmployee = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const employeeData = await getEmployee(id);
+      setEmployee(employeeData);
+
+      // Load the other sections in the background.
+      // Do not wait for them before showing the profile.
+      Promise.all([
+        loadTasks(),
+        loadAttendance(),
+        loadLeaves(),
+        loadPerformanceReviews(),
+        loadDocuments(),
+      ]).catch((err) => {
+        console.error("Failed to load profile sections:", err);
+      });
+    } catch (err) {
+      console.error(err);
+      setError(
+        err.response?.data?.message ||
+        "Failed to load employee"
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [id, loadTasks, loadAttendance, loadLeaves, loadPerformanceReviews, loadDocuments]);
+
+  useEffect(() => {
+    loadEmployee();
+  }, [loadEmployee]);
+
+  const handleRefreshAll = async () => {
+    await loadEmployee();
   };
   const openAddAttendanceModal = () => {
     setEditingAttendance(null);
