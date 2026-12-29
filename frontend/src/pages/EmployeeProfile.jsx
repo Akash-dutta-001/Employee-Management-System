@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -139,46 +139,6 @@ ATTENDANCE MODAL
   /* =========================================================
   LOAD EMPLOYEE
   ========================================================= */
-
-  // Load employee profile
-  useEffect(() => {
-    loadEmployee();
-  }, [id]);
-
-  const loadEmployee = async () => {
-    try {
-      setLoading(true);
-      setError("");
-
-      const employeeData = await getEmployee(id);
-      setEmployee(employeeData);
-
-      // Load the other sections in the background.
-      // Do not wait for them before showing the profile.
-      Promise.all([
-        loadTasks(),
-        loadAttendance(),
-        loadLeaves(),
-        loadPerformanceReviews(),
-        loadDocuments(),
-      ]).catch((err) => {
-        console.error("Failed to load profile sections:", err);
-      });
-    } catch (err) {
-      console.error(err);
-      setError(
-        err.response?.data?.message ||
-        "Failed to load employee"
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleRefreshAll = async () => {
-    await loadEmployee();
-  };
-
 
   /* =========================================================
   LEAVE FUNCTIONS
@@ -772,6 +732,52 @@ TASK FUNCTIONS
     } finally {
       setAttendanceLoading(false);
     }
+  };
+
+  // Keep the profile loader stable and declare it after its section loaders.
+  const loadEmployee = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const employeeData = await getEmployee(id);
+      setEmployee(employeeData);
+
+      // Load the other sections in the background.
+      // Do not wait for them before showing the profile.
+      Promise.all([
+        loadTasks(),
+        loadAttendance(),
+        loadLeaves(),
+        loadPerformanceReviews(),
+        loadDocuments(),
+      ]).catch((err) => {
+        console.error("Failed to load profile sections:", err);
+      });
+    } catch (err) {
+      console.error(err);
+      setError(
+        err.response?.data?.message ||
+        "Failed to load employee"
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [
+    id,
+    loadTasks,
+    loadAttendance,
+    loadLeaves,
+    loadPerformanceReviews,
+    loadDocuments,
+  ]);
+
+  useEffect(() => {
+    loadEmployee();
+  }, [loadEmployee]);
+
+  const handleRefreshAll = async () => {
+    await loadEmployee();
   };
   const openAddAttendanceModal = () => {
     setEditingAttendance(null);
