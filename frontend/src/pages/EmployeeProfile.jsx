@@ -143,7 +143,7 @@ ATTENDANCE MODAL
   /* =========================================================
   LEAVE FUNCTIONS
   ========================================================= */
-  const loadLeaves = async () => {
+  const loadLeaves = useCallback(async () => {
     try {
       setLeaveLoading(true);
       const data = await getLeaves(id);
@@ -153,7 +153,7 @@ ATTENDANCE MODAL
     } finally {
       setLeaveLoading(false);
     }
-  };
+  }, [id]);
   const handleLeaveInput = (e) => {
     const { name, value } = e.target;
     setLeaveForm((previous) => ({
@@ -266,7 +266,7 @@ ATTENDANCE MODAL
   /* =========================================================
   PERFORMANCE FUNCTIONS
   ========================================================= */
-  const loadPerformanceReviews = async () => {
+  const loadPerformanceReviews = useCallback(async () => {
     try {
       setPerformanceLoading(true);
       const data = await getPerformanceReviews(id);
@@ -276,7 +276,7 @@ ATTENDANCE MODAL
     } finally {
       setPerformanceLoading(false);
     }
-  };
+  }, [id]);
   const openAddPerformanceModal = () => {
     setEditingPerformance(null);
     setPerformanceForm({
@@ -391,7 +391,7 @@ ATTENDANCE MODAL
    DOCUMENT FUNCTIONS
 ========================================================= */
 
-const loadDocuments = async () => {
+const loadDocuments = useCallback(async () => {
   try {
     setDocumentLoading(true);
 
@@ -403,7 +403,7 @@ const loadDocuments = async () => {
   } finally {
     setDocumentLoading(false);
   }
-};
+  }, [id]);
 
 const handleDocumentInput = (e) => {
   const { name, value, files } = e.target;
@@ -605,14 +605,14 @@ const handleDeleteDocument = async (documentId) => {
 
 /* =========================================================
 TASK FUNCTIONS
-========================================================= */ const loadTasks = async () => {
+========================================================= */ const loadTasks = useCallback(async () => {
     try {
       const data = await getTasks(id);
       setTasks(data || []);
     } catch (err) {
       console.error("Failed to load tasks", err);
     }
-  };
+  }, [id]);
   const handleTaskInput = (e) => {
     const { name, value } = e.target;
     setTaskForm((previous) => ({
@@ -719,7 +719,7 @@ TASK FUNCTIONS
   /* =========================================================
   ATTENDANCE FUNCTIONS
   ========================================================= */
-  const loadAttendance = async () => {
+  const loadAttendance = useCallback(async () => {
     try {
       setAttendanceLoading(true);
       const data = await getAttendance(id);
@@ -732,7 +732,7 @@ TASK FUNCTIONS
     } finally {
       setAttendanceLoading(false);
     }
-  };
+  }, [id]);
 
   // Keep the profile loader stable and declare it after its section loaders.
   const loadEmployee = useCallback(async () => {
@@ -763,14 +763,7 @@ TASK FUNCTIONS
     } finally {
       setLoading(false);
     }
-  }, [
-    id,
-    loadTasks,
-    loadAttendance,
-    loadLeaves,
-    loadPerformanceReviews,
-    loadDocuments,
-  ]);
+  }, [id, loadTasks, loadAttendance, loadLeaves, loadPerformanceReviews, loadDocuments]);
 
   useEffect(() => {
     loadEmployee();
