@@ -2,7 +2,7 @@ name: EmployeeHub CI
 
 on:
   push:
-    branches: [main, add-employeehub-tests-ci]
+    branches: [main, add-employeehub-tests-ci, "ci/**"]
   pull_request:
     branches: [main]
 
@@ -18,9 +18,9 @@ jobs:
         working-directory: backend
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: "22"
           cache: npm
@@ -38,9 +38,9 @@ jobs:
         working-directory: frontend
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: "22"
           cache: npm
