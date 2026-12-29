@@ -96,7 +96,7 @@ const hasValidSignature = (filePath, extension) => {
   }
 };
 
-const validateUploadedFile = (req, res, next) => {
+const validateUploadedFile = async (req, res, next) => {
   if (!req.file) return next();
 
   const extension = path.extname(req.file.filename).toLowerCase();
@@ -110,7 +110,13 @@ const validateUploadedFile = (req, res, next) => {
   }
 
   if (!valid) {
-    fs.unlink(req.file.path, () => {});
+    try {
+      await fs.promises.unlink(req.file.path);
+    } catch (error) {
+      if (error.code !== "ENOENT") {
+        return next(error);
+      }
+    }
 
     return res.status(400).json({
       message: "The uploaded file content does not match its file type",
@@ -132,7 +138,7 @@ const handleUpload = (req, res, next) => {
       });
     }
 
-    validateUploadedFile(req, res, next);
+    validateUploadedFile(req, res, next).catch(next);
   });
 };
 
