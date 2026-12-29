@@ -3,6 +3,8 @@ const path = require("path");
 const fs = require("fs");
 const crypto = require("crypto");
 
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
+
 const uploadDirectory = path.join(
   __dirname,
   "../uploads/documents"
@@ -45,27 +47,23 @@ const storage = multer.diskStorage({
   },
 });
 
+const fileFilter = (req, file, cb) => {
+  const extension = path.extname(file.originalname).toLowerCase();
+  const allowedMimeTypes = ALLOWED_FILE_TYPES[extension];
+
+  if (allowedMimeTypes && allowedMimeTypes.includes(file.mimetype)) {
+    cb(null, true);
+  } else {
+    cb(new Error("Only PDF, JPG, PNG, DOC and DOCX files are allowed"));
+  }
+};
+
 const upload = multer({
   storage,
-
   limits: {
-    fileSize: 10 * 1024 * 1024,
+    fileSize: MAX_FILE_SIZE,
   },
-
-  fileFilter: (req, file, cb) => {
-    const extension = path.extname(file.originalname).toLowerCase();
-    const allowedMimeTypes = ALLOWED_FILE_TYPES[extension];
-
-    if (allowedMimeTypes && allowedMimeTypes.includes(file.mimetype)) {
-      cb(null, true);
-    } else {
-      cb(
-        new Error(
-          "Only PDF, JPG, PNG, DOC and DOCX files are allowed"
-        )
-      );
-    }
-  },
+  fileFilter,
 });
 
 // Check the real file signature, not just what the browser claimed.
@@ -141,17 +139,8 @@ const handleUpload = (req, res, next) => {
 
 module.exports = {
   handleUpload,
-  fileFilter: (req, file, cb) => {
-    const extension = path.extname(file.originalname).toLowerCase();
-    const allowedMimeTypes = ALLOWED_FILE_TYPES[extension];
-
-    if (allowedMimeTypes && allowedMimeTypes.includes(file.mimetype)) {
-      cb(null, true);
-    } else {
-      cb(new Error("Only PDF, JPG, PNG, DOC and DOCX files are allowed"));
-    }
-  },
+  fileFilter,
   hasValidSignature,
   ALLOWED_FILE_TYPES,
-  MAX_FILE_SIZE: 10 * 1024 * 1024,
+  MAX_FILE_SIZE,
 };
