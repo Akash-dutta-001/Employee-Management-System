@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { usePermissions } from "../context/PermissionContext";
+import { usePermissions } from "../context/usePermissions";
 
 const menuItems = [
   { name: "Dashboard", icon: LayoutDashboard, module: "dashboard" },

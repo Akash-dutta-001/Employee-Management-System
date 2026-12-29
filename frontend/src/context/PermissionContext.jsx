@@ -1,7 +1,6 @@
-import { createContext, useContext } from "react";
+import PermissionContext from "./permissionContext";
 import { useAuth } from "./AuthContext";
 
-const PermissionContext = createContext(null);
 
 /*
 =========================================================
@@ -158,7 +157,5 @@ function PermissionProvider({ children }) {
   );
 }
 
-export const usePermissions = () =>
-  useContext(PermissionContext);
 
 export default PermissionProvider;

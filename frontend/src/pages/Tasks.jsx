@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { usePermissions } from "../context/PermissionContext";
+import { usePermissions } from "../context/usePermissions";
 
 import { useAuth } from "../context/AuthContext";
 
